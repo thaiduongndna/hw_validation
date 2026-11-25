@@ -1,14 +1,15 @@
 # Hardware Validation Tool
 
-Ứng dụng validation phần cứng trên Windows. Dự án đang ở giai đoạn rà soát
-đặc tả với Spec Kit. Nhóm gồm 3 người phát triển và 1 người review.
+Ứng dụng validation phần cứng trên Windows. Nhóm đang review đặc tả và kế hoạch
+triển khai với Spec Kit. Nhóm có tổng cộng 3 người. Người 1 phụ trách scope/waveform,
+GUI, tích hợp, Excel và AI; Người 2 phụ trách netlist; Người 3 review và nghiệm thu.
 
 ## Tài liệu cần review
 
 - [Constitution 2.0.0](.specify/memory/constitution.md)
 - [Đặc tả tổng thể — Draft](specs/001-hardware-validation/spec.md)
 - [Checklist chất lượng](specs/001-hardware-validation/checklists/requirements.md)
-- [Plan nháp — chốt tham số và nghiệm thu bằng phép đo tay](specs/001-hardware-validation/plan.md)
+- [Kế hoạch triển khai và nghiệm thu, bắt đầu với demo I2C](specs/001-hardware-validation/plan.md)
 
 Nhóm chốt từng bài đo theo tiến độ triển khai interface, thống nhất tham số giữa
 EE Test Plan và tool, rồi đối chiếu với kết quả đo tay trên scope.

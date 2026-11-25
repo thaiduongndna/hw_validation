@@ -1,0 +1,55 @@
+{
+  "schema_version": 1,
+  "description": "Synthetic partial I2C frame for offline integration. Voltage and timing criteria are fixture values.",
+  "board_graph": {
+    "board_id": "fixture-board",
+    "source_revision": "fixture-v1",
+    "devices": [{"refdes": "U1", "part": "CONTROLLER"}, {"refdes": "U2", "part": "TARGET"}],
+    "nets": [
+      {"net_id": "BUS_CLK", "pins": [{"refdes": "U1", "pin": "A1"}, {"refdes": "U2", "pin": "3"}]},
+      {"net_id": "BUS_DATA", "pins": [{"refdes": "U1", "pin": "A2"}, {"refdes": "U2", "pin": "4"}]}
+    ],
+    "warnings": []
+  },
+  "scope_info": {"scope_id": "sim-4", "physical_channels": ["CH1", "CH2", "CH3", "CH4"]},
+  "mapping": {
+    "scope_id": "sim-4", "board_id": "fixture-board", "refdes": "U2", "confirmed": true,
+    "signals": {
+      "SCL": {"pin": "3", "net_id": "BUS_CLK", "channel": "CH1"},
+      "SDA": {"pin": "4", "net_id": "BUS_DATA", "channel": "CH2"}
+    }
+  },
+  "profile": {
+    "schema_version": 1, "profile_id": "fixture-setup", "revision": 1,
+    "board": "fixture-board", "device": "U2", "interface": "I2C", "frequency_hz": 400000,
+    "tests": [{
+      "test_id": "setup-data", "method": "i2c.data_setup", "signals": ["SCL", "SDA"],
+      "unit": "ns", "limits": [{"op": ">=", "value": 100}],
+      "timing_crossing_v": {"SCL": 1.5, "SDA": 1.5}, "logic_low_v": 0.8, "logic_high_v": 2.0,
+      "source": "synthetic fixture"
+    }]
+  },
+  "capture": {
+    "run_id": "run-1", "capture_id": "cap-1", "scope_id": "sim-4",
+    "channels": {
+      "CH1": {"t0_s": 0, "dt_s": 2e-8, "samples_v": [3,3,3,3,0,0,0,0,0,0,0,0,0,3,3,3,3,3,0,0,0,0,0,0,0,3,3,3,3]},
+      "CH2": {"t0_s": 0, "dt_s": 2e-8, "samples_v": [3,3,0,0,0,0,0,3,3,3,3,3,3,3,3,3,3,3,3,3,3,0,0,0,0,0,0,0,0]}
+    }
+  },
+  "expected_analysis": {
+    "run_id": "run-1", "capture_id": "cap-1", "profile_id": "fixture-setup", "revision": 1,
+    "events": [
+      {"event_id": "start-1", "kind": "START", "t_start_s": 3e-8, "t_end_s": 3e-8, "complete": true},
+      {"event_id": "byte-1", "kind": "ADDRESS", "t_start_s": 2.5e-7, "t_end_s": 5.6e-7, "complete": false}
+    ],
+    "results": [{
+      "test_id": "setup-data", "state": "Completed", "value": 80, "unit": "ns",
+      "limits": [{"op": ">=", "value": 100}], "verdict": "FAIL",
+      "event_id": "setup-2", "markers": [
+        {"channel": "CH2", "t_s": 4.1e-7, "threshold_v": 1.5},
+        {"channel": "CH1", "t_s": 4.9e-7, "threshold_v": 1.5}
+      ],
+      "decode_event_id": "byte-1"
+    }]
+  }
+}

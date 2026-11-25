@@ -50,6 +50,12 @@ Luồng này sử dụng được mà không cần netlist hoặc script có s�
    INCONCLUSIVE và không dùng dữ liệu từ lần capture trước.
 4. **Given** tool chưa có đủ đầu vào để cấu hình phép đo, **When** kỹ sư yêu cầu chạy,
    **Then** GUI chỉ rõ dữ liệu cần bổ sung trước khi thực thi.
+5. **Given** một scope vừa kết nối, **When** tool đọc thông tin thiết bị,
+   **Then** danh sách kênh trên GUI hiển thị CH1–CH4 cho MSO64, CH1–CH6 cho MSO66
+   và CH1–CH8 cho scope có tám đầu vào. Kênh vật lý đang tắt vẫn có thể được chọn.
+6. **Given** SDA đã được gán vào CH6, **When** kỹ sư chuyển sang scope bốn kênh,
+   **Then** danh sách cập nhật thành CH1–CH4 và GUI yêu cầu gán lại SDA trước khi
+   chạy bài đo cần tín hiệu đó.
 
 ### User Story 2 - Chuẩn bị specification theo device (Priority: P1)
 
@@ -80,7 +86,8 @@ giới hạn, đơn vị, nguồn tham chiếu mà một bài đo sẽ sử dụ
 
 ### User Story 3 - Kiểm tra waveform và bằng chứng đo (Priority: P1)
 
-Kỹ sư xem waveform trực tiếp trên GUI và dùng bảng kết quả để kiểm tra từng phép đo.
+Kỹ sư xem waveform và đọc nội dung giao dịch ngay trên một hàng Decode cùng trục
+thời gian với các kênh tín hiệu. Bảng kết quả cho phép kiểm tra từng phép đo.
 
 **Why this priority**: Giúp kỹ sư xác minh kết luận và tìm vị trí vi phạm trên tín hiệu.
 
@@ -109,6 +116,16 @@ chọn từng kết quả và kiểm tra vùng dữ liệu, kênh, mốc đo hi�
 7. **Given** cùng tiêu chí, **When** số đo nhỏ nhất là 3,02 V và lớn nhất là 3,55 V,
    **Then** bảng hiển thị 3,02 V và PASS vì khoảng cách 0,02 V tới biên dưới
    nhỏ hơn khoảng cách 0,05 V tới biên trên.
+
+8. **Given** capture I2C có SCL, SDA và một giao dịch ghi đến địa chỉ 7 bit 0x50,
+   **When** kỹ sư bật Decode, **Then** GUI đặt START, Address 0x50 Write, ACK,
+   từng byte dữ liệu, ACK/NACK và STOP tại đúng phần waveform của chúng. Repeated
+   START được hiển thị tại cạnh tương ứng nếu xuất hiện.
+9. **Given** hàng Decode đang hiển thị, **When** kỹ sư pan, zoom hoặc chọn một byte,
+   **Then** nhãn vẫn thẳng hàng với tín hiệu và chọn byte sẽ định vị đúng các xung
+   tạo ra byte đó. Chọn kết quả đo vẫn định vị sự kiện tệ nhất theo FR-021.
+10. **Given** capture kết thúc giữa một byte, **When** xem Decode, **Then** GUI
+    đánh dấu phần bị cắt là Incomplete và vẫn hiển thị các trường đã giải mã đủ.
 
 ### User Story 4 - Auto từ netlist và chuỗi lệnh (Priority: P1)
 
@@ -222,10 +239,16 @@ nguồn tham chiếu và hành vi trước, sau khi kỹ sư xác nhận.
   của từng bài và giữ cố định danh mục trong suốt lượt chạy, kể cả khi thiếu dữ liệu.
 - **FR-004**: Tool phải kết nối scope qua Ethernet bằng địa chỉ kỹ sư nhập,
   hiển thị nhận dạng và trạng thái kết nối. Thiết bị mục tiêu ban đầu là
-  Tektronix MSO64B và MSO66B.
+  Tektronix MSO64B và MSO66B. Mỗi lần kết nối hoặc kết nối lại, tool phải đọc thông
+  tin scope để xác định số đầu vào vật lý. Trong cả Auto và Manual, GUI hiển thị
+  từ CH1 đến CHN, với N là số đầu vào của scope và tối đa là 8. Trạng thái bật/tắt
+  hiển thị waveform trên scope không làm thay đổi danh sách đầu vào vật lý.
 - **FR-005**: Tool phải cho kỹ sư xác nhận mapping tín hiệu–kênh, tự cấu hình scope
   theo interface, frequency và specification, đồng thời lưu cấu hình thực tế.
-  Nếu thiếu đầu vào bắt buộc, phải chỉ rõ trước khi chạy.
+  Mapping chỉ được dùng các kênh có trong danh sách của scope đang kết nối.
+  Nếu thiếu đầu vào bắt buộc hoặc một kênh đã gán không còn khả dụng, GUI phải
+  chỉ rõ tín hiệu cần gán trước khi chạy bài đo. Nếu chưa xác định được số kênh,
+  GUI báo lỗi đọc thông tin scope và cho phép thử lại.
 - **FR-006**: Tool phải chuẩn bị trigger trước hoạt động cần đo, chờ capture hoàn tất
   rồi lấy waveform. Các kênh trong phép đo liên kênh phải cùng acquisition
   hoặc có bằng chứng đồng bộ tương đương.
@@ -297,6 +320,16 @@ nguồn tham chiếu và hành vi trước, sau khi kỹ sư xác nhận.
 - **FR-028**: Khi lỗi hoặc dừng, tool phải giữ kết quả đã hoàn thành, chỉ rõ bước
   bị ảnh hưởng và không trộn dữ liệu giữa các lần chạy. Thao tác dùng chung thiết bị
   phải được điều phối tránh xung đột.
+- **FR-029**: Trong Auto và Manual, kỹ sư có thể bật/tắt hàng Decode trên waveform
+  đã capture. Tool giải mã từ các kênh đã mapping với ngưỡng logic và tham số của
+  giao thức đã chọn. Mỗi nhãn hiển thị nội dung trường hoặc sự kiện trong đúng
+  khoảng thời gian của nó. Ví dụ với UART hiển thị byte theo cấu hình baud/parity,
+  với SPI hiển thị từ dữ liệu của từng chiều đã thu theo clock mode đã chọn.
+- **FR-030**: Hàng Decode phải dùng chung capture và trục thời gian với waveform.
+  Pan, zoom và chọn nhãn phải giữ đúng liên kết với các cạnh tín hiệu. Nếu thiếu
+  kênh hoặc cấu hình cần thiết, GUI nêu rõ đầu vào còn thiếu. Với dữ liệu bị cắt
+  hoặc chưa xác định, GUI đánh dấu phần bị ảnh hưởng và chỉ hiển thị giá trị
+  khi có đủ bằng chứng. Quy tắc kết luận phép đo áp dụng theo FR-016 và FR-017.
 
 ### Key Entities *(include if feature involves data)*
 
@@ -348,6 +381,11 @@ nguồn tham chiếu và hành vi trước, sau khi kỹ sư xác nhận.
 - **SC-009**: Các tình huống timeout, ngắt kết nối, dừng và lỗi xuất báo cáo trong
   kiểm thử đều giữ được kết quả đã hoàn thành và hiển thị trạng thái xử lý đúng.
 
+- **SC-010**: Với từng giao thức và mode được công bố hỗ trợ decode, dùng capture
+  đã biết nội dung để đối chiếu từng nhãn, giá trị, thứ tự và các cạnh bắt đầu/kết
+  thúc. Sau khi pan hoặc zoom, chọn nhãn vẫn định vị được đúng trường trên waveform.
+  Capture bị cắt phải cho thấy các trường hoàn chỉnh và vị trí trường bị cắt.
+
 ## Assumptions
 
 - Kỹ sư chịu trách nhiệm gắn probe vật lý và xác nhận mapping. Một lượt chạy điều khiển
@@ -374,5 +412,6 @@ nguồn tham chiếu và hành vi trước, sau khi kỹ sư xác nhận.
   trước khi hoàn tất thiết kế các chức năng import.
 - Mặc định xuất bản kết quả EE Test Plan riêng, kèm ảnh có thể truy cập từ báo cáo.
   Kết quả và bằng chứng lưu bằng tệp, không yêu cầu database.
-- Đội dự án có 3 người phát triển và 1 người review. Phân công module và lịch thực hiện
-  thuộc implementation plan.
+- Đội dự án có tổng cộng 3 người. Người 1 đảm nhận scope/waveform và ứng dụng,
+  Người 2 đảm nhận netlist, Người 3 phụ trách review và nghiệm thu. Chi tiết phân công
+  và lịch thực hiện thuộc implementation plan.
