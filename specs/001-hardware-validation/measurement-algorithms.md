@@ -34,6 +34,60 @@ Với cạnh lên, bổ sung phép dò đỉnh–đáy trên mẫu gốc từ đ
 
 Ví dụ kiểm tra ở VDD = 3,3 V, mốc 70% là 2,31 V. Chuỗi `2,35 → 2,85 → 2,60 → 3,25 V` có lần đảo 250 mV. Đáy 2,60 V vẫn nằm trên 70%, và mức HIGH ổn định chỉ xuất hiện sau đó. Với ngưỡng phát hiện thử 50 mV, bộ dò phải trả đúng cặp 2,85 → 2,60 V. Một cạnh lên đơn điệu theo sau bởi cạnh xuống hợp lệ phải cho 0 lần đảo trong cửa sổ cạnh lên.
 
+### Ước tính độ không đảm bảo timing
+
+Áp dụng quy tắc margin cho các bài timing của cả 12 interface. Mỗi bài dùng
+phương pháp ước tính phù hợp với đại lượng đo. Các phép đo dẫn xuất phải quy
+đổi thành phần độ không đảm bảo sang đơn vị của bài. Ví dụ với tần số tính từ
+chu kỳ, quy đổi độ không đảm bảo của chu kỳ qua quan hệ `f = 1/T`.
+
+Dùng DTA danh định của Tektronix cho phép đo khoảng thời gian dưới 1 ms giữa
+hai điểm cắt ngưỡng, gồm setup, hold, high/low time và rise/fall. Lấy độ lớn
+của độ dốc `SR₁`, `SR₂` từ hai mẫu waveform kẹp mỗi điểm cắt ngưỡng. Dùng cùng
+mốc và ngưỡng đã tạo số đo. Độ dốc và nhiễu phải được quy về cùng phía của probe.
+
+```text
+Nᵢ = hypot(nhiễu đầu vào RMSᵢ, nhiễu động RMSᵢ) × hệ số suy hao probeᵢ
+nhiễu động RMSᵢ = sqrt(băng thôngᵢ / 8 GHz) × 0,0199 × V/div tại đầu vào scopeᵢ
+DTA RMS = sqrt((N₁ / SR₁)² + (N₂ / SR₂)² + tⱼ²) + 20 ppb × |Δt|
+```
+
+`Nᵢ` ở phía waveform khi waveform đã được quy về đầu probe. `tⱼ` bằng 80 fs
+với `|Δt| < 1 µs` và 130 fs với `1 µs ≤ |Δt| < 1 ms`. Khoảng 100 ns chỉ có
+2 fs đóng góp từ số hạng timebase ở mô hình này. Nhiễu tại cạnh thoải hơn có thể
+là thành phần chi phối. DTA RMS là giá trị ước tính danh định. [Datasheet Tektronix, mục Delta-time measurement accuracy](https://download.tek.com/datasheet/MSO6B-Datasheet-EN-US-48W-61716-05.pdf#page=39)
+
+Ví dụ tính DTA với khoảng 100 ns, input 1 MΩ, 25 GS/s, băng thông 250 MHz và
+50 mV/div ở đầu vào scope. Dùng nhiễu đầu vào 0,994 mV RMS và nhiễu động
+0,176 mV RMS, cho `N ≈ 1,009 mV` tại đầu vào. Với hai độ dốc giả định 5 và
+2 mV/ns quy về cùng đầu vào, DTA khoảng 0,54 ns RMS. [Bảng nhiễu Tektronix 077169505](https://download.tek.com/manual/6SeriesB-MSO-Spec-PV-077169505.pdf)
+
+**Auto** hiện tra bảng Sample cho MSO64B/MSO66B ở 12,5 hoặc 25 GS/s, ngõ vào
+1 MΩ, băng thông 20, 200, 250, 350 hoặc 500 MHz và V/div tại đầu vào scope từ
+1 mV/div đến 1 V/div. Với thang nằm giữa hai dòng, lấy mức nhiễu RMS lớn hơn
+của hai dòng liền kề để ước tính và lưu nguồn tra. Mode này dùng probe điện
+áp và yêu cầu tắt đơn vị tùy chỉnh. Nếu không có dữ liệu phù hợp, hiển thị
+**DTA unavailable** kèm lý do. **Manual** lấy nhiễu, băng thông, thang và hệ số
+probe do kỹ sư khai báo cho từng kênh. [Bảng nhiễu Tektronix 077169505, Random Noise](https://download.tek.com/manual/6SeriesB-MSO-Spec-PV-077169505.pdf)
+
+Với mỗi sự kiện của bài PASS, margin gốc đến giới hạn dưới `L` là `số đo − L`.
+Margin đến giới hạn trên `U` là `U − số đo`. Khi có hai biên, lấy giá trị nhỏ
+hơn. Với DTA, khoảng cảnh báo bằng `hệ số cảnh báo × DTA RMS`, cộng độ lệch
+thời gian còn lại giữa kênh và probe nếu phép đo dùng hai kênh. Mặc định hệ số
+bằng 1 và độ lệch khai báo bằng 0. Chọn sự kiện có `margin sau điều chỉnh =
+margin gốc − khoảng cảnh báo` nhỏ nhất trong các sự kiện tính được. Giá trị
+bằng 0 hoặc âm tạo **PASS • Warning**. Kết luận và sự kiện đo đại diện theo
+FR-017–FR-018.
+
+Ví dụ I2C với giới hạn ≥ 100 ns, số đo 100,30 ns, DTA 0,54 ns, hệ số 1 và độ lệch
+khai báo bằng 0, margin gốc là 0,30 ns và margin sau điều chỉnh là −0,24 ns.
+
+Khi tool và cursor dùng cùng record, chênh lệch giữa hai số đo thể hiện mức độ
+khớp của hai cách xác định mốc. Đặt cursor bằng tay có thể thêm sai số thao tác,
+nhất là ở cạnh thoải. Có thể đối chiếu bằng phép đo tự động của scope nếu chọn
+được cùng cặp cạnh và ngưỡng. Để kiểm chứng sai số tuyệt đối của toàn hệ đo,
+dùng tín hiệu chuẩn có khoảng thời gian đã biết qua cùng scope và probe.
+
 ## I2C
 
 Thu SCL và SDA cùng capture. Tách START, repeated START, STOP, bit địa chỉ/dữ liệu và ACK/NACK trước khi gán mốc. Với Standard/Fast/Fast-mode Plus theo UM10204, các ngưỡng trong sơ đồ timing là `V_L = 0,3 × VDD` và `V_H = 0,7 × VDD`. `VDD` lấy theo điều kiện của profile. Dùng sơ đồ tương ứng nếu device/mode định nghĩa khác. [NXP UM10204 §6.1, Bảng 11 và Hình 38](https://www.nxp.com/docs/en/user-guide/UM10204.pdf#page=44) · [Nexperia AN90044 §5, mốc START/STOP và data setup/hold](https://assets.nexperia.com/documents/application-note/AN90044.pdf#page=6) · [Renesas ISL1208, ví dụ mốc tBUF](https://www.renesas.com/en/document/dst/isl1208-datasheet?language=en)

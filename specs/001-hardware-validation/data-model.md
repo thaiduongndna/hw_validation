@@ -11,9 +11,11 @@ Một lần chạy gắn với một board, một scope và một bản cấu h�
 | Mapping | signal → net → channel, khả năng scope, nguồn, xác nhận | Kênh vật lý phải tồn tại; khi đổi scope, đánh dấu mapping mất hiệu lực. Nhiều bài có thể dùng chung SCL/SDA. |
 | Recipe | id/revision, interface, tham số, các bước, điều kiện hoàn tất, timeout | Step có thứ tự và đích board. Chụp bản recipe cùng giá trị tham số đã chọn. |
 | Run và capture | run_id, capture_id, mode, thời điểm, model/firmware, cấu hình thực tế, transcript | Mỗi lần arm có capture_id mới. Mọi kênh của phép đo liên kênh ở cùng record hoặc có bằng chứng đồng bộ. |
-| Waveform | capture_id, channel, raw samples, encoding, calibration, gốc và bước thời gian, đơn vị, hash | Lưu mảng .npy và preamble trong manifest; kiểm tra độ dài và chất lượng trước analysis. |
+| Cấu hình độ không đảm bảo timing | Nguồn Auto/Manual, model, hệ số cảnh báo, độ lệch còn lại sau deskew, thông số dùng cho từng kênh | Áp dụng cho cả 12 interface. Ở Auto, lưu thông số đọc từ cùng capture và nguồn bảng nhiễu. Manual dùng cấu hình phiên hoặc profile đã nạp. Giữ lý do nếu thiếu đầu vào hoặc không tra được. |
+| Waveform | capture_id, channel, raw samples, encoding, calibration, gốc và bước thời gian, đơn vị | Lưu mảng `.npy` trong thư mục run, lưu preamble và đường dẫn tệp trong báo cáo. Kiểm tra độ dài và chất lượng trước analysis. Có thể xuất thêm manifest JSON cùng hash của các file mẫu. |
 | Sự kiện decode | capture_id, event_id, các channel, protocol, loại, giá trị, sample/time range, complete/incomplete | Dùng cùng trục thời gian với waveform. Capture bị cắt vẫn giữ trường đã hoàn chỉnh. |
 | Result | test_id, capture_id, giá trị/đơn vị, giới hạn thực dùng, verdict, nguyên nhân, event/range quyết định | Một giá trị đại diện; giữ mốc đo/nguồn để review và mở ảnh. Lỗi export tách khỏi kết luận đo. |
+| Margin timing | Cờ cảnh báo, phương pháp và giá trị ước tính, khoảng cảnh báo, margin gốc, margin sau điều chỉnh, giá trị và mốc của sự kiện chi phối, lý do thiếu ước tính | Khoảng cảnh báo và margin dùng cùng đơn vị với bài đo. Sự kiện chi phối có thể khác sự kiện của giá trị đại diện. Giữ cấu hình trong Excel và manifest nếu được xuất để đối chiếu khi replay. |
 | Evidence và export | run_id, đường dẫn snapshot, waveforms, PNG, report, hash nguồn, mapping sheet/cell | Ghi trên file tạm rồi thay thế sau khi kiểm tra. Thử lại export từ run đã lưu. |
 | Proposal | loại, dữ liệu đề xuất, nguồn/trang/dòng, bản sửa, trạng thái xác nhận | Chỉ bản xác nhận được đưa vào profile hoặc recipe. |
 

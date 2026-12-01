@@ -47,3 +47,7 @@
   device. Đây là đầu vào để chốt hỗ trợ import và xây dựng bộ dữ liệu nghiệm thu.
 - Nhóm có thể lập kế hoạch tổng thể sau khi review spec và bổ sung từng bài đo
   trong quá trình làm việc.
+- Phần timing uncertainty cho 12 interface đã đối chiếu từ FR-031–FR-033 đến tình huống GUI,
+  trường hợp thiếu DTA và SC-011. Công thức và dải cấu hình Auto nằm trong
+  [tài liệu thuật toán](../measurement-algorithms.md#ước-tính-độ-không-đảm-bảo-timing).
+  Hai mục của checklist tổng thể vẫn chờ tiêu chí nghiệm thu từng bài.

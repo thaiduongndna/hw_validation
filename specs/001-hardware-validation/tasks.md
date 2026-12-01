@@ -8,9 +8,13 @@ Mục tiêu M0–M1 là ghép demo I2C đã chạy với GUI và Excel trên Win
 
 **Phân công review.** Người 3 kiểm tra đầu ra của Người 1 và Người 2, chốt tiêu chí với EE, đối chiếu phép đo tay và tổng hợp bằng chứng. Nếu Người 3 trực tiếp sửa một phần, một trong hai thành viên còn lại review thay đổi đó. Người 1 thực hiện lần lượt các phần scope, analysis, GUI và report theo phụ thuộc. Dấu [P] chỉ công việc có thể làm song song với người khác khi đầu vào sẵn sàng.
 
+**Trạng thái M1.** Hoàn thành theo [xác nhận phép đo I2C thực tế ngày 2026-11-28](../../tests/lab/i2c-acceptance.md). Các ô task theo dõi bằng chứng và đầu ra riêng của từng việc.
+
+[Sổ theo dõi lỗi đo phần cứng](measurement-issues.md) ghi các lỗi đã phát hiện, ca tái hiện và bằng chứng kiểm thử sau khi sửa.
+
 ## Phase 1 · Setup và bàn giao đầu vào (M0)
 
-- [ ] T001 [P] Người 1 — Đưa một capture đồng bộ từ demo đang chạy vào bộ replay; tại `tests/fixtures/i2c_demo/manifest.json` ghi model, firmware, kênh, preamble, file mẫu, phương pháp và số đo gốc để so khi bọc adapter. Ghi điểm vào và revision của demo thực tế.
+- [ ] T001 [P] Người 1 — Bàn giao một capture từ demo đang chạy tại `tests/fixtures/i2c_demo/`. Gom các file `.dat` và ảnh waveform của cùng acquisition vào một thư mục. Tên file `.dat` thể hiện vai trò SCL/SDA; replay đọc thời gian và điện áp từ dữ liệu trong file. Xuất một ảnh cho từng phép đo, hiển thị tên bài, kênh, mốc hoặc vùng đo, ngưỡng khi áp dụng, số đo gốc và đơn vị để reviewer đối chiếu thủ công. Ghi model, firmware, điểm vào và revision của demo trong ghi chú bàn giao chung.
 - [ ] T002 [P] Người 2 — Chọn một export Cadence Design Entry HDL đại diện; tại `tests/fixtures/cadence/expected_graph.json` ghi file nguồn, phiên bản export, refdes/pin/net do EE đối chiếu. Dùng cấu trúc board_graph của fixture I2C để thống nhất kiểu trả về sớm.
 - [ ] T003 Người 1 — Chuẩn bị package Python 3.12 x64 trên Windows, phụ thuộc GUI/VISA/Excel, nhóm test và marker lab tại `pyproject.toml`. Tạo `tests/integration/test_handoff_fixture.py` đọc trực tiếp fixture v1, kiểm tra liên kết capture, channel, test ID và hai mốc dự kiến.
 - [ ] T004 [P] Người 3 — Với EE chốt device, tốc độ, bài setup và một bài điện áp áp dụng, dòng LSIO/EE Plan, mốc cạnh, đơn vị, giới hạn device và dung sai đối chiếu tool cho M1 tại `tests/lab/i2c-acceptance.md`. Ghi nguồn riêng cho từng giới hạn.
@@ -20,8 +24,8 @@ Mục tiêu M0–M1 là ghép demo I2C đã chạy với GUI và Excel trên Win
 - [ ] T005 [P] Người 1 — Định nghĩa ScopeInfo, Capture, DecodeEvent và AnalysisResult tại `src/hw_validation/contracts/measurement.py` theo fixture. “Mỗi lần arm có capture_id mới.” “Dùng cùng trục thời gian với waveform.” Giữ thời gian bằng giây, volt đã scale, mẫu gốc, event/range và ngưỡng cho từng marker.
 - [ ] T006 [P] Người 2 — Định nghĩa BoardGraph, pin, net và nguồn/cảnh báo tại `src/hw_validation/contracts/netlist.py`. “Một net nối nhiều pin. Giữ cả refdes khi nhiều device cùng part number.” Dùng ID net ổn định trong revision nguồn.
 - [ ] T007 Người 1 — Định nghĩa profile, mapping và recipe v1 tại `src/hw_validation/contracts/configuration.py`. “test_id duy nhất trong profile.” “Kênh vật lý phải tồn tại; khi đổi scope, đánh dấu mapping mất hiệu lực.” “Step có thứ tự và đích board.” Giữ schema_version, nguồn, revision và xác nhận.
-- [ ] T008 Người 1 — Ghép T005–T007 tại `src/hw_validation/workflow/replay.py`, nạp fixture v1 và capture T001; từ chối phiên bản không đọc được với lý do. Dùng chung hợp đồng cho adapter live và replay. Lưu snapshot, manifest, mảng .npy, preamble, hash và transcript theo run tại `src/hw_validation/reports/run_store.py`; kiểm tra độ dài và chất lượng trước analysis. “Ghi trên file tạm rồi thay thế sau khi kiểm tra.”
-- [ ] T009 Người 3 — Chạy fixture offline và đối chiếu từng đầu ra T005–T008 trong `tests/integration/test_i2c_handoff.py`. U2 pin 3/4 nối BUS_CLK/BUS_DATA; 120 và 80 ns cho 80 ns FAIL; mốc CH2 410 ns, CH1 490 ns; byte địa chỉ Incomplete. Kiểm tra capture demo đọc lại được trước khi ghép live. Đối chiếu cả phần BoardGraph do Người 2 phát triển.
+- [ ] T008 Người 1 — Ghép T005–T007 tại `src/hw_validation/workflow/replay.py`. Nạp fixture JSON v1 và đọc capture T001 trực tiếp từ các file `.dat`. Báo lý do khi phiên bản fixture hoặc định dạng capture chưa được hỗ trợ. Dùng chung hợp đồng cho adapter live và replay. Tại `src/hw_validation/reports/run_store.py`, lưu mảng `.npy` và ảnh theo từng run trong thư mục output của board. Lưu snapshot, preamble, transcript và liên kết bằng chứng trong báo cáo của run. Cho chọn xuất thêm `manifest.json` cùng hash mẫu; mặc định tắt. Kiểm tra độ dài và chất lượng trước analysis. “Ghi trên file tạm rồi thay thế sau khi kiểm tra.”
+- [ ] T009 Người 3 — Chạy fixture offline và đối chiếu từng đầu ra T005–T008 trong `tests/integration/test_i2c_handoff.py`. U2 pin 3/4 nối BUS_CLK/BUS_DATA; 120 và 80 ns cho 80 ns FAIL; mốc CH2 410 ns, CH1 490 ns; byte địa chỉ Incomplete. Với capture demo T001, kiểm tra replay đọc đúng kênh, trục thời gian và điện áp từ `.dat`, rồi đối chiếu thủ công mốc hoặc vùng đo, ngưỡng, số đo và đơn vị với ảnh của từng bài. Đối chiếu cả phần BoardGraph do Người 2 phát triển.
 
 ## Phase 3 · US1 — Manual và tự cấu hình scope (P1, M1)
 
@@ -59,7 +63,11 @@ Mục tiêu M0–M1 là ghép demo I2C đã chạy với GUI và Excel trên Win
 - [ ] T029 [US3] Người 1 — Triển khai bài đã chốt theo mode/tốc độ và điều kiện capture cho I3C, JTAG, MDIO tại `src/hw_validation/analysis/i3c.py`, `src/hw_validation/analysis/jtag.py`, `src/hw_validation/analysis/mdio.py`; xác định clock/data/chiều truyền và trường quan sát được theo profile.
 - [ ] T030 [US3] Người 1 — Triển khai các tổ hợp đã chốt cho RGMII, NCSI, LTPI, VGA tại `src/hw_validation/analysis/rgmii.py`, `src/hw_validation/analysis/ncsi.py`, `src/hw_validation/analysis/ltpi.py`, `src/hw_validation/analysis/vga.py`. Xác định kênh đồng thời, cạnh/sync và trường có thể hiển thị cho từng mode. Báo khi cần phương pháp bổ sung.
 - [ ] T031 [US3] Người 1 — Cho chọn interface/mode trong cả Auto và Manual, nối analyzer từ T028–T030 và hiển thị khả năng đo/decode, các kênh/cấu hình còn thiếu tại `src/hw_validation/gui/interface_capabilities.py`. Người 1 bổ sung preset scope tương ứng từng mode tại `src/hw_validation/instruments/interface_setup.py`.
+  Nối cấu hình Timing uncertainty Auto/Manual, phương pháp ước tính, margin và
+  cảnh báo của các bài timing vào GUI và báo cáo cho từng interface theo FR-031–FR-033.
 - [ ] T032 [US3] Người 3 — Với mỗi tổ hợp được công bố, kiểm tra mọi bài và từng mode Decode bằng capture có nội dung biết trước; đối chiếu nhãn, giá trị và hai đầu khoảng, đo tay cùng sự kiện. Ghi kết quả theo từng đợt M3 tại `tests/lab/interface-matrix.md`; bao phủ đủ 12 interface và liên kết run ID.
+  Đối chiếu các ca timing theo SC-011 trên từng interface, gồm PASS đủ margin,
+  PASS có cảnh báo, FAIL và PASS thiếu dữ liệu ước tính.
 
 ## Phase 6 · US4 — Auto từ netlist và chuỗi lệnh (P1, M2)
 
@@ -96,8 +104,11 @@ Mục tiêu M0–M1 là ghép demo I2C đã chạy với GUI và Excel trên Win
 
 - [ ] T049 Người 1 — Mở GUI hoặc CLI từ `src/hw_validation/__main__.py` và công khai API Python cục bộ tại `src/hw_validation/workflow/api.py`. GUI/CLI/API gọi chung prepare/start/stop/results/export, CLI trả JSON có run ID và đường dẫn bằng chứng; thử Stop khi thiết bị bận.
 - [ ] T050 Người 1 — Cùng Người 3 kiểm tra và chạy Manual và Auto trên **mỗi** MSO64B/MSO66B, lưu model/firmware, capture, config, timeout/reconnect và kết quả cho cả bốn tổ hợp trong `tests/lab/model-mode-matrix.md`. Với đúng record, kênh, sự kiện, ngưỡng và đơn vị, ghi cặp số tool/cursor và dung sai đã chốt.
+  Với Timing uncertainty, kiểm tra Auto đọc đúng cấu hình thực và đối chiếu
+  với Manual và replay dùng cùng thông số. Lưu giá trị ước tính, margin, cảnh
+  báo hoặc lý do thiếu kết quả theo SC-011 cho các interface công bố.
 - [ ] T051 Người 1 — Chạy toàn bộ luồng Windows từ entry point, record dài/nhiều kênh, Stop, replay và Excel trên máy review theo `specs/001-hardware-validation/quickstart.md`. Kiểm tra nhãn, lỗi và trạng thái GUI bằng tiếng Anh, GUI phản hồi và analysis giữ độ phân giải gốc.
-- [ ] T052 Người 3 — Đối chiếu SC-001–010 ở `tests/lab/release-evidence.md`: ma trận hai model/hai mode, đủ 12 interface và từng tổ hợp công bố, parity, verdict biên/thiếu, zoom, truy xuất, netlist/Excel, AI, lỗi/dừng, Decode. Ghi ca mô phỏng và ca lab riêng, bằng chứng còn thiếu cùng kết quả review trước tích hợp. Người 3 tổng hợp kết quả review; Người 1 và Người 2 cung cấp log và giải thích phần mình phụ trách.
+- [ ] T052 Người 3 — Đối chiếu SC-001–011 ở `tests/lab/release-evidence.md`: ma trận hai model/hai mode, đủ 12 interface và từng tổ hợp công bố, parity, verdict biên/thiếu, zoom, truy xuất, netlist/Excel, AI, lỗi/dừng, Decode và cảnh báo timing trên từng interface. Ghi ca mô phỏng và ca lab riêng, bằng chứng còn thiếu cùng kết quả review trước tích hợp. Người 3 tổng hợp kết quả review; Người 1 và Người 2 cung cấp log và giải thích phần mình phụ trách.
 
 ## Phụ thuộc và chiến lược bàn giao
 

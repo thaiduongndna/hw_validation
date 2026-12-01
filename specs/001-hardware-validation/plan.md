@@ -17,7 +17,7 @@ Theo [đặc tả](spec.md), đích phát hành gồm Auto, Manual và cả 12 i
 | Acquire | Từ profile chọn timebase, sample rate, record length, vertical scale, probe và trigger. Kiểm tra readback của scope, đủ độ phân giải cho phép đo. Arm single → xác nhận sẵn sàng → kích hoạt board → chờ acquisition mới hoàn tất → đóng băng và đọc block nhị phân, preamble từng kênh. Giữ cấu hình, ID và đơn vị nếu đọc native measurement. |
 | Phân tích | Tách nhận biết logic, giải mã trường protocol, xác định mốc timing/điện áp và so với giới hạn của device. Phân tích mảng gốc, chỉ giảm số điểm khi vẽ. Đo record nhiều kênh trên Windows lab để chọn kích thước block và kiểm tra GUI với record dài nhất dự kiến. |
 | Specification | JSON, form theo bài (gồm VIH/VIL khi áp dụng), EE Test Plan và đề xuất AI chuẩn hóa về một profile. Lưu nguồn, revision, đơn vị, ngưỡng, toán tử và điều kiện đã xác nhận. |
-| Lưu và báo cáo | Thư mục từng run lưu waveform, snapshot, manifest, ảnh và Excel. Dùng openpyxl cho report mới. Với EE Test Plan XLSX, tạo bản kết quả và chỉ ghi vùng đã mapping, kiểm tra các thành phần khác của workbook. |
+| Lưu và báo cáo | Kỹ sư chọn thư mục output của board. Mỗi run có thư mục con chứa waveform, ảnh và Excel có snapshot cùng liên kết bằng chứng. Manifest JSON là tùy chọn, mặc định tắt. Dùng openpyxl cho report mới. Với EE Test Plan XLSX, tạo bản kết quả và chỉ ghi vùng đã mapping, kiểm tra các thành phần khác của workbook. |
 | Kiểm thử | pytest cho fixture số, replay capture thật và adapter giả lập. Trên thiết bị, chạy Manual và Auto với cả MSO64B lẫn MSO66B; xác nhận trên đúng firmware, board, probe và điều kiện ghi trong biên bản. |
 
 ## Cấu trúc dự án dự kiến
@@ -46,12 +46,12 @@ tests/
 
 | Mốc và phụ thuộc | Người 1 · Scope, analysis và ứng dụng | Người 2 · Netlist/mapping | Người 3 · Review và nghiệm thu |
 |---|---|---|---|
-| M0 · Chốt dữ liệu bàn giao | Xuất capture và kết quả từ demo I2C; cùng EE xác nhận mốc đo, giới hạn và dung sai. Chốt mapping, hợp đồng kết quả và fixture report với hai dev. | Bàn giao graph mong đợi từ một export Cadence. | Từ một dòng kết quả, truy được device, pin/net, probe và sự kiện dự kiến. |
-| M1 · Ghép demo I2C hiện có, sau M0 | Bọc phần scope, console và analyzer của demo; kiểm tra capture, decode, giá trị tệ nhất và mốc đo. Nối dịch vụ điều phối, waveform/Decode, bảng zoom, report và ảnh; dùng mapping nhập tay khi chạy Manual. | Đối chiếu pin/net của device mẫu; cung cấp graph cho diagram ở M2. | Chạy từ kích hoạt board tới Excel; so đo tay cùng sự kiện và replay fixture đúng/sai/thiếu dữ liệu. |
-| M2 · Auto và tài liệu dự án | Tích hợp UART/TCP và cho phép kích hoạt board sau Armed; Auto/Manual dùng chung analyzer. Nối diagram, preview/import recipe, điều phối timeout/Stop; nhập tiêu chí và ghi bản EE Test Plan đã mapping. | Hoàn thiện adapter Cadence, cảnh báo mapping chưa rõ và đề xuất recipe theo interface/device. | Đối chiếu netlist và workbook mẫu; replay cùng capture qua hai mode, thử mất kết nối và retry export. |
-| M3 · Mở rộng interface, sau khi ghép ổn định | Cùng EE chốt danh mục I2C, rồi GPIO/UART/SPI/QSPI, I3C/JTAG/MDIO, RGMII/NCSI, LTPI/VGA. Xác minh scope setup, analyzer và decode từng tổ hợp. Bổ sung form và hiển thị sự kiện theo interface, kiểm tra zoom, ảnh và Excel. | Xác minh pin/net, nhóm bus, các tín hiệu bắt buộc và mapping ứng viên theo từng interface. | Mỗi interface có ít nhất một lượt xuyên suốt; mỗi bài/mode công bố có bằng chứng đúng điều kiện. |
+| M0 · Chốt dữ liệu bàn giao | Xuất capture I2C dạng `.dat` và ảnh waveform từng phép đo để đối chiếu thủ công. Cùng EE xác nhận mốc đo, giới hạn và dung sai. Chốt mapping, hợp đồng kết quả và fixture report với hai dev. | Bàn giao graph mong đợi từ một export Cadence. | Từ một dòng kết quả, truy được device, pin/net, probe và sự kiện dự kiến. Đối chiếu số đo replay với ảnh phép đo trên cùng capture. |
+| M1 · Ghép demo I2C hiện có, sau M0 | Bọc phần scope và analyzer của demo. Nối console board UART/TCP cho Manual, cho gửi command sau Armed. Ghép waveform/Decode, bảng zoom, report và ảnh với dịch vụ điều phối; dùng mapping nhập tay. | Đối chiếu pin/net của device mẫu; cung cấp graph cho diagram ở M2. | Chạy từ kích hoạt board tới Excel; so đo tay cùng sự kiện và replay fixture đúng/sai/thiếu dữ liệu. **Hoàn thành M1** theo [xác nhận phép đo thực tế ngày 2026-11-28](../../tests/lab/i2c-acceptance.md). |
+| M2 · Auto và tài liệu dự án | Nối Auto vào console, trình tự Armed và analyzer dùng chung với Manual. Nối diagram, preview/import recipe, điều phối timeout/Stop; nhập tiêu chí và ghi bản EE Test Plan đã mapping. | Hoàn thiện adapter Cadence, cảnh báo mapping chưa rõ và đề xuất recipe theo interface/device. | Đối chiếu netlist và workbook mẫu; replay cùng capture qua hai mode, thử mất kết nối và retry export. |
+| M3 · Mở rộng interface, sau khi ghép ổn định | Cùng EE chốt danh mục I2C, rồi GPIO/UART/SPI/QSPI, I3C/JTAG/MDIO, RGMII/NCSI, LTPI/VGA. Xác minh scope setup, analyzer và decode từng tổ hợp. Tích hợp timing uncertainty, hiển thị margin và cảnh báo vào từng interface. Kiểm tra form, zoom, ảnh và Excel. | Xác minh pin/net, nhóm bus, các tín hiệu bắt buộc và mapping ứng viên theo từng interface. | Mỗi interface có ít nhất một lượt xuyên suốt. Mỗi bài/mode công bố có bằng chứng đúng điều kiện, gồm các ca timing theo SC-011. |
 | M4 · AI, sau hợp đồng profile/recipe ở M0 | Kiểm tra cấu hình và phương pháp đo được đề xuất trên adapter. Nhập đề xuất về spec, mapping, setup và command qua OpenAI API; chỉ chạy cấu hình đã xác nhận. | Đối chiếu mapping AI với pin/net nguồn. | Đề xuất chưa duyệt không đi vào run; tắt AI vẫn chạy được profile đã duyệt. |
-| M5 · Nghiệm thu phát hành, sau M2–M4 | Kiểm tra Auto/Manual × MSO64B/MSO66B và đối chiếu các phép đo với số đo tay cùng EE. Kiểm tra UI tiếng Anh, Excel và mở lại bộ bằng chứng trên máy reviewer. | Kiểm tra tính đầy đủ của mapping trên các mẫu netlist đã chốt. | Reviewer ghi kết quả SC-001 đến SC-010, phân biệt fixture và thiết bị thật, xác nhận tổ hợp phát hành. |
+| M5 · Nghiệm thu phát hành, sau M2–M4 | Kiểm tra Auto/Manual × MSO64B/MSO66B và đối chiếu các phép đo với số đo tay cùng EE. Kiểm tra UI tiếng Anh, Excel và mở lại bộ bằng chứng trên máy reviewer. | Kiểm tra tính đầy đủ của mapping trên các mẫu netlist đã chốt. | Reviewer ghi kết quả SC-001 đến SC-011, phân biệt fixture và thiết bị thật, xác nhận tổ hợp phát hành. |
 
 Mẫu lab cần thu theo từng mốc gồm một giao dịch I2C biết trước, datasheet của device, EE Test Plan thật nếu dự án dùng, netlist export, transcript console và một script import đại diện. Thông số kết thúc dòng/prompt/timeout của TCP console được chốt theo transcript board. Người 2 có thể phát triển netlist bằng fixture trong lúc Người 1 thu capture và tích hợp ứng dụng. Người 3 chuẩn bị tiêu chí nghiệm thu và review đầu ra đã bàn giao.
 
@@ -82,6 +82,7 @@ Mẫu lab cần thu theo từng mốc gồm một giao dịch I2C biết trướ
 | FR-020–FR-025 · Bằng chứng, GUI và Excel | M1, M2, M5 | SC-005, SC-006, SC-007 |
 | FR-026–FR-027 · AI | M4 | SC-008 |
 | FR-029–FR-030 · Hàng Decode | M1, M3 | SC-005, SC-010 |
+| FR-031–FR-033 · Timing uncertainty và cảnh báo gần ngưỡng cho cả 12 interface | M3, M5 | SC-004, SC-006, SC-011 |
 
 ## Nhận diện kênh scope
 
@@ -117,3 +118,11 @@ trên GUI với các đầu vào vật lý trên scope mục tiêu khi nghiệm 
 Danh mục được bổ sung theo tiến độ của từng interface. Mỗi lượt chạy dùng danh mục
 đã chốt cho lượt đó. Hồ sơ ghi giới hạn từ specification để đánh giá **board**
 và dung sai so với phép đo tay để nghiệm thu **tool**.
+
+Với mỗi interface, hồ sơ timing ghi phương pháp và giá trị ước tính độ không
+đảm bảo, margin và cảnh báo gần ngưỡng. I2C là interface đầu tiên có phần này
+trong bản review. Đã chạy 32 kiểm thử offline của bản đó, gồm đọc cấu hình
+scope mô phỏng, Manual, replay và xuất Excel. Bộ chọn chế độ và hộp thoại nhập
+tay đã được kiểm tra trên Windows ở tab I2C. M3 đưa tính năng vào các interface
+còn lại. M5 nghiệm thu Auto trên MSO64B/MSO66B thật và đối chiếu kết quả theo
+SC-011. [T031, T032 và T050](tasks.md) · [SC-011](spec.md#measurable-outcomes)

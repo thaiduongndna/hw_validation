@@ -21,6 +21,8 @@ py -3.12 -m venv .venv
 
 ## Kịch bản 1 · Replay giá trị tệ nhất, không cần scope
 
+Với capture demo thật của T001, dùng một thư mục cho mỗi acquisition. Thư mục chứa các file `.dat` có tên thể hiện SCL/SDA và ảnh waveform của từng phép đo. Replay đọc trực tiếp các file `.dat` để dựng trục thời gian và điện áp. Reviewer so thủ công kết quả replay với số đo, đơn vị, vị trí mốc hoặc vùng đo và ngưỡng thấy trên ảnh khi áp dụng. [T001 và T009](tasks.md)
+
 Dev 1 cung cấp capture SCL/SDA có ba sự kiện data setup 120, 80 và 110 ns, cùng profile fixture có giới hạn ≥100 ns. Dev 1 dùng cùng tệp để kiểm tra bảng, nhãn Decode, ảnh và Excel. Các giá trị này chỉ áp dụng cho fixture. Để ghép các module lần đầu, nhóm có thể dùng ngay [fixture hai sự kiện](contracts/i2c-handoff.json) theo [kiến trúc tích hợp](architecture.md).
 
 | Thao tác | Kết quả mong đợi |
@@ -40,6 +42,24 @@ Dev 1 cung cấp capture SCL/SDA có ba sự kiện data setup 120, 80 và 110 n
 5. Giữ nguyên acquisition trên scope. Reviewer đặt cursor hoặc measurement ở cùng sự kiện và ngưỡng, lưu giá trị đo tay và ảnh. So trị tuyệt đối của chênh lệch sau quy đổi đơn vị với dung sai đã chốt. Ghi riêng kết luận về board và kết quả nghiệm thu thuật toán.
 6. Xuất Excel, đóng kết nối và mở report. Đối chiếu mỗi dòng với GUI, tiêu chí đã dùng, ảnh bài đo và dữ liệu gốc. Giữ lại log nếu scope timeout hoặc dữ liệu không đủ.
 
+### Cấu hình và kiểm tra Timing uncertainty trên bản review I2C
+
+I2C là interface đầu tiên có giao diện này trong bản review. Các thao tác
+kiểm tra cảnh báo và margin dùng chung cho các interface theo SC-011.
+
+1. Trong tab **I2C**, tìm **Timing uncertainty** cạnh **Timing settings…**.
+   Chọn **Auto** để dùng cấu hình của lần capture. Với replay, dùng dữ liệu
+   capture đã lưu cùng lần chạy. [Phạm vi bảng Auto](measurement-algorithms.md#ước-tính-độ-không-đảm-bảo-timing)
+2. Chọn **Manual → Timing settings…** để nhập model và giá trị theo kênh. Dùng
+   đơn vị **mV RMS**, **MHz**, **mV/div** tại đầu vào scope và hệ số probe.
+   Cả hai chế độ cho nhập **DTA warning factor** và **Residual skew (ns)**.
+   Giá trị nhập trên GUI có hiệu lực trong phiên. [Mẫu profile lưu để dùng lại](../../README.md#cảnh-báo-gần-giới-hạn-cho-timing-i²c)
+3. Kiểm tra số đo và kết luận theo giới hạn board. Với PASS nằm trong khoảng
+   cảnh báo, đối chiếu **PASS • Warning**, margin sau điều chỉnh và sự kiện
+   chi phối trong GUI và Excel. Với PASS thiếu dữ liệu để tính DTA, kiểm tra
+   thông báo **DTA unavailable**. Trong Excel, xem nguồn và cấu hình ở sheet
+   **Setup**, xem DTA, margin và mốc sự kiện ở sheet **I2C measurement**.
+
 ## Kịch bản 3 · Auto, EE Test Plan và lỗi có thể thử lại ở M2
 
 1. Nhập netlist Cadence Design Entry HDL mẫu; chọn refdes trên diagram và đối chiếu pin/net/channel với bản người review đã kiểm tra. Import một script bên thứ ba, kiểm tra tham số và chọn recipe I2C. Với board hỗ trợ, `i2cdetect -y 1` là ví dụ command kích hoạt.
@@ -48,5 +68,10 @@ Dev 1 cung cấp capture SCL/SDA có ba sự kiện data setup 120, 80 và 110 n
 4. Thử sai địa chỉ, trigger timeout, ngắt Ethernet, TCP response bị tách đoạn và Stop sau một bài đã xong. Kiểm tra log chỉ đúng bước lỗi, giữ kết quả đã có và capture mới chỉ thuộc run mới. Đổi scope từ sáu xuống bốn kênh với mapping cũ dùng CH5; GUI yêu cầu gán lại trước khi arm. Fixture thiết bị kiểm tra thêm trường hợp 8 kênh, trên 8 kênh và kênh đang tắt.
 
 ## Nghiệm thu phạm vi phát hành
+
+Khi đo nhiều lượt trên cùng một board, chọn cùng thư mục output dành cho
+board đó. Giữ nguyên mỗi thư mục run khi chia sẻ kết quả để Excel mở được
+waveform và ảnh qua liên kết tương đối. Nếu cần bản metadata dạng JSON,
+bật tùy chọn xuất manifest cho lượt đo.
 
 Reviewer chạy ít nhất một lượt Manual và một lượt Auto trên **mỗi** model MSO64B/MSO66B. Với mỗi interface và tổ hợp công bố, ghi device, mode/tốc độ, phương pháp, giới hạn, run/capture, số đo tay, số đo tool, dung sai và ảnh. Với mỗi mode decode, so nhãn, giá trị và hai đầu khoảng với capture đã biết nội dung. Thử đề xuất OpenAI chưa xác nhận, ngắt API rồi chạy lại profile đã xác nhận. Ghi rõ ca chỉ chạy bằng fixture và ca đã chạy trên phần cứng. Dùng ma trận SC trong [kế hoạch](plan.md) để review.

@@ -126,6 +126,13 @@ chọn từng kết quả và kiểm tra vùng dữ liệu, kênh, mốc đo hi�
    tạo ra byte đó. Chọn kết quả đo vẫn định vị sự kiện tệ nhất theo FR-021.
 10. **Given** capture kết thúc giữa một byte, **When** xem Decode, **Then** GUI
     đánh dấu phần bị cắt là Incomplete và vẫn hiển thị các trường đã giải mã đủ.
+11. **Given** setup time I2C có giới hạn ≥ 100 ns, **When** tool đo 100,30 ns và
+    khoảng cảnh báo là 0,54 ns, **Then** GUI hiển thị **PASS • Warning** và margin
+    sau điều chỉnh −0,24 ns. Một số đo dưới 100 ns vẫn có kết luận FAIL.
+12. **Given** kỹ sư đang xem một interface có bài timing, **When** chọn **Timing uncertainty → Auto**
+    với capture có cấu hình được hỗ trợ hoặc chọn **Manual → Timing settings…**
+    và nhập thông số theo kênh, **Then** tool dùng nguồn đã chọn để tính DTA và
+    lưu cả cấu hình đã dùng, margin và cảnh báo trong báo cáo.
 
 ### User Story 4 - Auto từ netlist và chuỗi lệnh (Priority: P1)
 
@@ -219,6 +226,9 @@ nguồn tham chiếu và hành vi trước, sau khi kỹ sư xác nhận.
   bản mới, tránh ghi đè kết quả hoặc tiêu chí ngoài ý muốn.
 - Lỗi lấy ảnh không được thay đổi số đo đã tính. Báo cáo phải thể hiện phần bằng chứng
   còn thiếu và không báo hoàn tất xuất báo cáo khi tệp chưa được ghi thành công.
+- Với bài timing đã có PASS, thiếu thông số scope, cấu hình ngoài bảng Auto hoặc
+  thiếu dữ liệu cần cho phương pháp ước tính phải được báo kèm lý do. Ví dụ GUI
+  ghi **DTA unavailable** với bài dùng DTA. Kết luận của board theo FR-017–FR-018.
 
 ## Requirements *(mandatory)*
 
@@ -330,6 +340,27 @@ nguồn tham chiếu và hành vi trước, sau khi kỹ sư xác nhận.
   kênh hoặc cấu hình cần thiết, GUI nêu rõ đầu vào còn thiếu. Với dữ liệu bị cắt
   hoặc chưa xác định, GUI đánh dấu phần bị ảnh hưởng và chỉ hiển thị giá trị
   khi có đủ bằng chứng. Quy tắc kết luận phép đo áp dụng theo FR-016 và FR-017.
+- **FR-031**: **Timing uncertainty** áp dụng cho các bài timing của cả 12 interface
+  trong FR-002. Kỹ sư chọn chế độ **Timing uncertainty** độc lập với cách kích
+  hoạt capture. **Auto** lấy thông số của lần thu trên MSO64B/MSO66B và dùng lại
+  thông số của capture gốc khi replay có dữ liệu phù hợp. **Manual** cho nhập
+  nhiễu RMS tại đầu vào scope, băng thông, V/div tại đầu vào và hệ số probe theo
+  kênh. Giá trị nhập trên GUI áp dụng trong phiên làm việc. Profile lưu được cấu
+  hình để dùng lại. Cả hai chế độ cho cấu hình hệ số cảnh báo và độ lệch thời gian
+  còn lại giữa cặp kênh và probe.
+- **FR-032**: Với bài timing có kết luận PASS, tool phải ước tính khoảng cảnh báo
+  cho từng sự kiện bằng phương pháp phù hợp với đại lượng đo và dùng cùng đơn vị
+  với giới hạn. Dùng DTA RMS khi phương pháp đo lấy khoảng thời gian giữa hai điểm
+  cắt ngưỡng và dữ liệu đáp ứng điều kiện của mô hình. Margin gốc là khoảng cách
+  đến giới hạn gần nhất. Khi margin gốc trừ khoảng cảnh báo bằng 0 hoặc âm ở bất
+  kỳ sự kiện hợp lệ nào tính được, GUI phải hiển thị **PASS • Warning**.
+  PASS, FAIL và INCONCLUSIVE vẫn được xác định theo FR-017–FR-018. Nếu thiếu
+  dữ liệu để ước tính độ không đảm bảo, ghi lý do và giữ kết luận theo giới hạn áp dụng.
+- **FR-033**: Báo cáo timing của mỗi interface phải lưu nguồn Auto/Manual, thông
+  số thực dùng, phương pháp ước tính, lý do nếu thiếu kết quả ước tính, giá trị
+  ước tính (DTA RMS khi áp dụng), khoảng cảnh báo, margin gốc và margin sau điều
+  chỉnh. Lưu hai mốc của sự kiện có margin sau điều chỉnh nhỏ nhất để reviewer
+  truy được cảnh báo khi sự kiện này khác sự kiện đại diện theo FR-017.
 
 ### Key Entities *(include if feature involves data)*
 
@@ -345,6 +376,8 @@ nguồn tham chiếu và hành vi trước, sau khi kỹ sư xác nhận.
   command đã gửi và các kết quả liên quan.
 - **Bằng chứng và kết quả** — Waveform đồng bộ, ảnh, vùng hoặc sự kiện đo,
   giá trị và đơn vị, giới hạn đã dùng, kết luận và lý do.
+- **Ước tính độ không đảm bảo timing** — Nguồn Auto/Manual, thông số scope
+  và probe theo kênh, khoảng cảnh báo, margin và hai mốc đo của sự kiện chi phối.
 - **Mapping EE Test Plan** — Tài liệu nguồn, bài đo, dòng tiêu chí và vùng kết quả
   đã được kỹ sư xác nhận.
 - **Đề xuất AI** — Nội dung đề xuất, nguồn tham chiếu, chỉnh sửa của kỹ sư
@@ -385,6 +418,12 @@ nguồn tham chiếu và hành vi trước, sau khi kỹ sư xác nhận.
   đã biết nội dung để đối chiếu từng nhãn, giá trị, thứ tự và các cạnh bắt đầu/kết
   thúc. Sau khi pan hoặc zoom, chọn nhãn vẫn định vị được đúng trường trên waveform.
   Capture bị cắt phải cho thấy các trường hoàn chỉnh và vị trí trường bị cắt.
+- **SC-011**: Mỗi interface trong FR-002 có ca timing PASS đủ margin, PASS chạm
+  hoặc vượt khoảng cảnh báo, FAIL và PASS thiếu dữ liệu ước tính. Kiểm tra giới
+  hạn dưới, giới hạn trên và hai phía theo các toán tử được công bố. Tất cả ca giữ
+  cùng kết luận board khi bật cảnh báo. Với cùng capture và thông số, giá trị ước
+  tính, margin và sự kiện cảnh báo phải khớp giữa Auto, Manual và replay. GUI và
+  báo cáo phải cho thấy cùng cảnh báo hoặc lý do thiếu kết quả ước tính.
 
 ## Assumptions
 
@@ -407,6 +446,11 @@ nguồn tham chiếu và hành vi trước, sau khi kỹ sư xác nhận.
   Ngưỡng, định nghĩa và giới hạn đánh giá board lấy từ specification của device và
   tài liệu giao tiếp áp dụng. Dung sai nghiệm thu số đo của tool được nhóm xác định
   cho từng bài khi chuẩn bị đối chiếu với phép đo tay trên scope.
+- Ước tính độ không đảm bảo dùng cho cảnh báo gần giới hạn ở bài timing của
+  các interface thuộc FR-002. Bản review dùng mô hình DTA cho khoảng thời gian
+  giữa hai mốc cắt ngưỡng dưới 1 ms, với kiểm thử offline trên I2C. Độ lệch còn
+  lại giữa kênh và probe cần số liệu từ cấu hình deskew thực tế nếu đưa vào khoảng
+  cảnh báo. [Công thức và phạm vi Auto](measurement-algorithms.md#ước-tính-độ-không-đảm-bảo-timing)
 - Cần mẫu netlist Cadence Design Entry HDL, EE Test Plan, tài liệu device
   và script bên thứ ba để xác định định dạng hỗ trợ và dữ liệu nghiệm thu
   trước khi hoàn tất thiết kế các chức năng import.

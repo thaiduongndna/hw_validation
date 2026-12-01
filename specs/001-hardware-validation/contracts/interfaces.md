@@ -20,6 +20,10 @@ JSON phiên bản 1 dùng cùng cấu trúc sau khi nhập từ form, Excel ho�
 
 Khi chạy thật, đính kèm điều kiện vận hành, threshold đã xác nhận theo phương pháp và nguồn + revision. Kiểm tra ID, đơn vị, min/max, tín hiệu và mapping. Mục đã chọn mà thiếu giới hạn có thể ghi số đo và INCONCLUSIVE; thiếu cấu hình thiết yếu để arm phải báo trước khi chạy.
 
+- Với data setup/hold có stimulus đã biết, `stimulus_bits` liệt kê các transition SDA mong đợi, ví dụ `[{"clock": 2, "value": 0}]`. `clock` đếm cạnh SCL lên từ 1 sau START đầu tiên trên cặp đang đo. `value` là mức SDA mới. Chỉ khai báo những bit có transition trong bài. Cách này giữ được setup/hold âm nếu cạnh tới muộn hoặc rời sớm.
+- Bài `high_voltage` hoặc `low_voltage` có giới hạn cần `window_s` theo gốc thời gian của capture. `statistic` nhận `min`, `max`, `mean` hoặc `median`. Bài `overshoot`/`undershoot` có thể dùng mẫu gốc trong `window_s` và chọn `amplitude_mode` là `absolute` hoặc `relative`. Với `relative`, có thể khai báo `reference_v`.
+- Bài `high_excursion_depth` và `high_excursion_duration` cần `window_s` và `threshold_v`. `clip_low_v`/`clip_high_v` dùng cho ngưỡng bão hòa đã biết của nguồn capture. Giá trị từ waveform bị clipping được ghi dưới dạng cận khi có đủ dữ liệu cho bài đo đỉnh.
+
 ## Recipe, console và netlist
 
 Ví dụ recipe Auto tích hợp thư viện command board:
@@ -43,9 +47,15 @@ GUI và CLI gọi cùng dịch vụ Python. Giao diện dự kiến gồm discov
 
 Capture adapter trả kênh, trục thời gian, mẫu, đơn vị và capture_id. Decoder nhận cùng mapping, ngưỡng logic và waveform; trả label + value + time range của từng trường. GUI liên kết các range với waveform và sự kiện tệ nhất, kể cả khi xem lại. Mất kênh, trigger timeout, incomplete frame và unsupported mode có lý do riêng.
 
+Với cả 12 interface, bài timing chuyển giá trị và các mốc của từng sự kiện
+cùng cấu hình scope theo capture sang bước ước tính độ không đảm bảo. Kết quả
+chứa phương pháp, giá trị ước tính hoặc lý do thiếu, margin gốc, khoảng cảnh
+báo cùng đơn vị với bài và sự kiện có margin sau điều chỉnh nhỏ nhất. GUI,
+Excel và replay dùng chung kết quả này. [Quy tắc margin timing](../measurement-algorithms.md#ước-tính-độ-không-đảm-bảo-timing)
+
 ## Báo cáo và bảo toàn tài liệu
 
-Report mới xuất XLSX có một dòng cho mỗi test_id: device, interface, parameter, measured value, unit, limits, verdict, trạng thái, reason, run/capture và đường dẫn ảnh. Ảnh do GUI hoặc scope tạo phải cùng capture. Thư mục run chứa snapshot profile/recipe/mapping, manifest, mảng mẫu, transcript, kết quả, ảnh PNG và file Excel; liên kết ảnh tương đối để chuyển cả thư mục sang máy review.
+Report mới xuất XLSX có một dòng cho mỗi test_id: device, interface, parameter, measured value, unit, limits, verdict, trạng thái, reason, run/capture và đường dẫn ảnh. Ảnh do GUI hoặc scope tạo phải cùng capture. Mỗi thư mục run thuộc thư mục output của board, gồm Excel, `waveforms/` và `images/`. Excel giữ snapshot profile/recipe/mapping, preamble và transcript khi có, cùng các liên kết tương đối tới bằng chứng để chuyển cả thư mục sang máy review. Có thể bật xuất thêm `manifest.json` cho từng run.
 
 EE Test Plan dùng mapping đã xác nhận từ test_id tới sheet, ô tiêu chí và ô/vùng output. Kiểm tra khóa/phiên bản nguồn, đích có thể ghi, mapping trùng và vùng ghi chồng tiêu chí. Tạo bản kết quả riêng; sau khi ghi kiểm tra bằng cách mở lại. Sai format hoặc không bảo toàn được template thì giải thích cho kỹ sư và cho xuất report chuẩn. Ghi trạng thái lỗi để có thể retry cùng run.
 
